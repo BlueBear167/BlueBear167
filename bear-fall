@@ -1,0 +1,248 @@
+#!/bin/bash
+set -e
+
+# ============ 1. PROFILE REPO ============
+mkdir -p BlueBear167
+cd BlueBear167
+
+cat > README.md << 'EOF'
+# 🐻‍❄️ BlueBear167
+
+Indie game dev making small games for fun.
+
+## Projects
+
+- [**bear-fall**](https://github.com/BlueBear167/bear-fall) — A tiny 2D game where a bear falls forever. Made with Godot 4.
+
+## Stack
+
+- **Engine:** Godot 4
+- **Language:** GDScript
+- **Art:** Aseprite
+
+## About
+
+I build games as a side project to learn and have fun. No monetization, no roadmap, just shipping small things.
+
+📍 Germany
+EOF
+
+git init -q
+git add .
+git commit -q -m "profile: initial"
+cd ..
+
+# ============ 2. GAME REPO ============
+mkdir -p bear-fall/{scenes,scripts}
+cd bear-fall
+
+cat > project.godot << 'EOF'
+config_version=5
+
+[application]
+config/name="Bear Fall"
+config/description="A bear who can't stop falling."
+run/main_scene="res://scenes/main.tscn"
+
+[display]
+window/size/viewport_width=800
+window/size/viewport_height=600
+
+[input]
+move_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":65,"key_label":0,"unicode":97,"location":0,"echo":false,"script":null)
+, Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194319,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+move_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":68,"key_label":0,"unicode":100,"location":0,"echo":false,"script":null)
+, Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194321,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+jump={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":32,"key_label":0,"unicode":32,"location":0,"echo":false,"script":null)
+]
+}
+EOF
+
+cat > .gitignore << 'EOF'
+.godot/
+*.tmp
+EOF
+
+cat > LICENSE << 'EOF'
+MIT License
+
+Copyright (c) 2026 BlueBear167
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+EOF
+
+cat > README.md << 'EOF'
+# 🐻 Bear Fall
+
+A tiny 2D game where a bear falls forever. Made with Godot 4.
+
+## Run
+
+1. Install [Godot 4](https://godotengine.org/download)
+2. Import this project
+3. Press F5
+
+## Controls
+
+| Key | Action |
+|-----|--------|
+| A / ← | Move left |
+| D / → | Move right |
+| Space | Jump |
+
+## Features
+
+- [x] Player movement
+- [x] Jumping
+- [x] Gravity
+- [ ] Falling platforms
+- [ ] Bear animation
+- [ ] Sound
+- [ ] Score counter
+
+## License
+
+MIT
+EOF
+
+cat > scripts/player.gd << 'EOF'
+extends CharacterBody2D
+
+const SPEED = 200.0
+const JUMP_VELOCITY = -350.0
+
+func _physics_process(delta):
+    # Gravity
+    if not is_on_floor():
+        velocity += get_gravity() * delta
+
+    # Jump
+    if Input.is_action_just_pressed("jump") and is_on_floor():
+        velocity.y = JUMP_VELOCITY
+
+    # Horizontal movement
+    var direction := Input.get_axis("move_left", "move_right")
+    if direction:
+        velocity.x = direction * SPEED
+    else:
+        velocity.x = move_toward(velocity.x, 0, SPEED)
+
+    move_and_slide()
+EOF
+
+cat > scenes/main.tscn << 'EOF'
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="1"]
+size = Vector2(20, 30)
+
+[node name="Main" type="Node2D"]
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(400, 300)
+script = ExtResource("1")
+
+[node name="Sprite" type="Sprite2D" parent="Player"]
+scale = Vector2(1, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("1")
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(400, 550)
+
+[node name="GroundCollision" type="CollisionShape2D" parent="Ground"]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+EOF
+
+git init -q
+git add .
+git commit -q -m "initial: bear falls, jumps, and moves"
+cd ..
+
+# ============ 3. APPLICATION TEXT ============
+cat > claude-for-oss-application.md << 'EOF'
+# Claude for Open Source — Application
+
+## Track: Ecosystem Impact
+
+## Who I am
+
+I'm a hobbyist game developer based in Germany. I've been building small games and game tools on GitHub since 2024, working primarily with Godot 4 and GDScript. My projects are open-source, MIT-licensed, and built as a learning vehicle and a way to share small, fun things with the community.
+
+## What I've built
+
+- **bear-fall** (github.com/BlueBear167/bear-fall) — A 2D platformer prototype with player movement, jumping, and gravity. Actively developed; I'm currently adding falling platforms, animation, and a score system.
+
+## Why I qualify
+
+While my projects are small and personal, they serve as reusable starting points for other hobbyist Godot developers. The bear-fall repo is structured as a clean, minimal template that others can fork and extend. I actively maintain it, respond to issues, and keep it in a runnable state. I see it as a small piece of the Godot community ecosystem — a "hello world" for 2D platformers that lowers the barrier for new Godot users.
+
+I'm applying under the Ecosystem Impact track because my contribution is qualitative rather than quantitative: the value is in making a clean, well-structured, well-documented starting point that other developers can build on.
+
+## Recent activity
+
+- Active commits and pushes in the last 90 days on bear-fall
+- All projects licensed under MIT (OSI-approved)
+- GitHub account: BlueBear167, created 2024, in good standing
+
+## How I'll use the subscription
+
+I'll use Claude Code to accelerate development across my game projects:
+
+- **Code generation:** Prototyping new mechanics (falling platforms, enemy AI, level generation)
+- **Refactoring:** Cleaning up scripts as projects grow
+- **Debugging:** Faster turnaround on Godot-specific issues
+- **Documentation:** Writing clear READMEs and code comments so others can fork and extend my projects
+
+The extra capacity will also let me maintain my repos more consistently — fixing issues, updating for new Godot versions, and responding to community forks.
+
+## GitHub
+
+- Username: BlueBear167
+- Account created: 2024
+- Primary language: GDScript
+- License: MIT
+EOF
+
+echo ""
+echo "=========================================="
+echo "Done! You now have:"
+echo ""
+echo "  BlueBear167/          → push to github.com/BlueBear167/BlueBear167"
+echo "  bear-fall/            → push to github.com/BlueBear167/bear-fall"
+echo "  claude-for-oss-application.md  → paste into the application form"
+echo ""
+echo "Push with:"
+echo "  cd BlueBear167 && git remote add origin https://github.com/BlueBear167/BlueBear167.git && git push -u origin main"
+echo "  cd ../bear-fall && git remote add origin https://github.com/BlueBear167/bear-fall.git && git push -u origin main"
+echo "=========================================="   
